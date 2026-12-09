@@ -24,3 +24,4 @@ Thumbs.db
 
 # Personal config (commit config.txt only as the documented sample)
 config.local.txt
+myconfig.txt

@@ -4,6 +4,7 @@
 #include <atomic>
 
 #include "logger.h"
+#include "mesh_log.h"
 #include "status.h"
 
 namespace dfu_legacy {
@@ -343,10 +344,11 @@ static Result run_impl(const ble_scanner::Target& target, storage::Bundle& bundl
   // -------------------- Stream --------------------
   status::phase = status::Phase::kStreaming;
   uint8_t  fw_chunk[244];
-  uint32_t sent        = 0;
-  uint16_t burst       = 0;
-  uint32_t next_log_at = 10;
-  uint32_t t_start     = millis();
+  uint32_t sent         = 0;
+  uint16_t burst        = 0;
+  uint32_t next_log_at  = 10;
+  uint32_t next_mesh_at = 25;  // channel gets 25/50/75; stream STOP is 100
+  uint32_t t_start      = millis();
 
   while (sent < bin.size) {
     uint32_t want = bin.size - sent;
@@ -402,12 +404,16 @@ static Result run_impl(const ble_scanner::Target& target, storage::Bundle& bundl
                   (unsigned long)bin.size);
       next_log_at = pct + 10;
     }
+    if (pct >= next_mesh_at && next_mesh_at < 100) {
+      mesh_log::send("dfu: progress %lu%%", (unsigned long)pct);
+      next_mesh_at = (pct / 25 + 1) * 25;
+    }
   }
   status::pct = 100;
 
   uint32_t elapsed = millis() - t_start;
-  logger::log("dfu: stream STOP, %lu ms (%lu B/s)", (unsigned long)elapsed,
-              elapsed ? (unsigned long)((uint64_t)bin.size * 1000 / elapsed) : 0UL);
+  logger::notify("dfu: stream STOP, %lu ms (%lu B/s)", (unsigned long)elapsed,
+                 elapsed ? (unsigned long)((uint64_t)bin.size * 1000 / elapsed) : 0UL);
   status::phase = status::Phase::kConnecting;
 
   // -------------------- Final receive response --------------------

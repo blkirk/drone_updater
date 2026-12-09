@@ -12,6 +12,7 @@
 #include "dfu_legacy.h"
 #include "led.h"
 #include "logger.h"
+#include "mesh_log.h"
 #include "status.h"
 #include "storage.h"
 #include "web_ui.h"
@@ -54,10 +55,10 @@ bool scan_for_target(ble_scanner::Target* out, const NimBLEAddress* prefer_mac) 
               cfg.scan_timeout ? String(cfg.scan_timeout).c_str() : "none");
   if (!ble_scanner::find_first(out, (uint32_t)cfg.scan_timeout * 1000, cfg.ble_name, cfg.min_rssi,
                                prefer_mac)) {
-    logger::log("scan: timed out, no target found");
+    logger::notify("scan: timed out, no target found");
     return false;
   }
-  logger::log("scan: found %s rssi=%d '%s'", out->addr.toString().c_str(), out->rssi, out->name);
+  logger::notify("scan: found %s rssi=%d '%s'", out->addr.toString().c_str(), out->rssi, out->name);
   return true;
 }
 
@@ -102,7 +103,7 @@ bool run_dfu_sequence() {
       return false;
     }
 
-    logger::log("dfu: attempt %u/%u -> %s", attempt + 1, cfg.retries, t.addr.toString().c_str());
+    logger::notify("dfu: attempt %u/%u -> %s", attempt + 1, cfg.retries, t.addr.toString().c_str());
     dfu_legacy::Result r = dfu_legacy::run(t, bundle, cfg);
     logger::log("dfu: attempt result: %s", dfu_legacy::result_name(r));
 
@@ -116,7 +117,7 @@ bool run_dfu_sequence() {
         continue;
       }
       // Give the XIAO time to reset and bring the bootloader up cleanly.
-      logger::log("dfu: buttonless triggered, waiting 3 s for AdaDFU...");
+      logger::notify("dfu: buttonless triggered, waiting 3 s for AdaDFU...");
       pending_mac      = t.addr;
       have_pending_mac = true;
       delay(3000);
@@ -133,7 +134,7 @@ bool run_dfu_sequence() {
     }
 
     attempt++;
-    logger::log("dfu: attempt %u/%u failed: %s", attempt, cfg.retries, dfu_legacy::result_name(r));
+    logger::notify("dfu: attempt %u/%u failed: %s", attempt, cfg.retries, dfu_legacy::result_name(r));
     set_result("attempt %u/%u failed: %s", attempt, cfg.retries, dfu_legacy::result_name(r));
     if (attempt < cfg.retries) {
       // Pre-connect failures: the peer is fine, short wait. Anything after
@@ -155,12 +156,12 @@ bool run_dfu_sequence() {
 }
 
 void start_dfu(const char* why) {
-  logger::log("==== OTA DFU START (trigger: %s) ====", why);
+  logger::notify("==== OTA DFU START (trigger: %s) ====", why);
   uint32_t t0 = millis();
   web_ui::stop();  // free the shared 2.4 GHz radio for BLE
   bool ok = run_dfu_sequence();
   status::phase = ok ? status::Phase::kDoneOk : status::Phase::kDoneFail;
-  logger::log("==== OTA DFU STOP: %s after %lu s (%s) ====", ok ? "SUCCESS" : "FAILED",
+  logger::notify("==== OTA DFU STOP: %s after %lu s (%s) ====", ok ? "SUCCESS" : "FAILED",
               (unsigned long)((millis() - t0) / 1000), status::last_result);
   web_ui::start();  // so the log can be read after landing
 }
@@ -194,6 +195,7 @@ void setup() {
   logger::begin();
   bool cfg_file = fs_ok && storage::load_config();
   const config::Config& cfg = config::current();
+  mesh_log::begin(cfg);
 
 #if defined(BOARD_S3_SUPERMINI)
   const char* board = "ESP32-S3 Super Mini";
@@ -223,8 +225,10 @@ void setup() {
   size_t fw_size = 0;
   if (storage::fw_present(&fw_size)) {
     logger::log("boot: firmware stored: '%s' (%u B)", storage::fw_name().c_str(), (unsigned)fw_size);
+    mesh_log::send("boot: %s, reset=%s, fw '%s'", board, reset_reason(), storage::fw_name().c_str());
   } else {
     logger::log("boot: no firmware stored");
+    mesh_log::send("boot: %s, reset=%s, no fw", board, reset_reason());
   }
   arm_countdown();
 }

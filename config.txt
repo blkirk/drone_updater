@@ -52,3 +52,14 @@ scan_debug=0
 # open network. WiFi changes apply after a reboot.
 wifi_ssid=
 wifi_pass=dronedfu
+
+# ===== UMSH mesh reporting =====
+
+# 1 = send milestones (boot, DFU start/stop, attempts, 25/50/75% progress)
+# as text to a UMSH channel through a UMSH radio on the ESP32's UART.
+# Applies after a reboot. The radio must already have the channel added.
+umsh_enable=0
+# 32-digit channel identifier from `umshctl dev-group list` (#repeaters).
+umsh_channel=4d01f45605e8124de7f8abc04e177c1c
+# Name shown on the channel.
+umsh_handle=drone

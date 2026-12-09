@@ -25,6 +25,9 @@ void apply_defaults(Config* c) {
   c->autostart_delay = 240;
   c->wifi_ssid[0]    = '\0';
   snprintf(c->wifi_pass, sizeof(c->wifi_pass), "%s", "dronedfu");
+  c->umsh_enable     = false;
+  snprintf(c->umsh_channel, sizeof(c->umsh_channel), "%s", "4d01f45605e8124de7f8abc04e177c1c");
+  snprintf(c->umsh_handle, sizeof(c->umsh_handle), "%s", "drone");
 }
 
 static void trim(char* s) {
@@ -51,6 +54,15 @@ static bool parse_int(const char* v, long lo, long hi, long* out) {
   return true;
 }
 
+static bool is_channel_id(const char* v) {
+  for (int i = 0; i < 32; i++) {
+    char ch = v[i];
+    bool hex = (ch >= '0' && ch <= '9') || (ch >= 'a' && ch <= 'f') || (ch >= 'A' && ch <= 'F');
+    if (!hex) return false;
+  }
+  return v[32] == '\0';
+}
+
 bool apply_kv(Config* c, const char* key, const char* val) {
   long n;
   if (!strcmp(key, "ble_name")) {
@@ -59,6 +71,13 @@ bool apply_kv(Config* c, const char* key, const char* val) {
     snprintf(c->wifi_ssid, sizeof(c->wifi_ssid), "%s", val);
   } else if (!strcmp(key, "wifi_pass")) {
     snprintf(c->wifi_pass, sizeof(c->wifi_pass), "%s", val);
+  } else if (!strcmp(key, "umsh_enable")) {
+    c->umsh_enable = parse_bool(val);
+  } else if (!strcmp(key, "umsh_channel")) {
+    if (!is_channel_id(val)) return false;
+    snprintf(c->umsh_channel, sizeof(c->umsh_channel), "%s", val);
+  } else if (!strcmp(key, "umsh_handle")) {
+    snprintf(c->umsh_handle, sizeof(c->umsh_handle), "%s", val);
   } else if (!strcmp(key, "high_mtu")) {
     c->high_mtu = parse_bool(val);
   } else if (!strcmp(key, "scan_debug")) {
@@ -134,10 +153,14 @@ size_t serialize(const Config& c, char* out, size_t len) {
                    "scan_debug=%d\n"
                    "autostart_delay=%u\n"
                    "wifi_ssid=%s\n"
-                   "wifi_pass=%s\n",
+                   "wifi_pass=%s\n"
+                   "umsh_enable=%d\n"
+                   "umsh_channel=%s\n"
+                   "umsh_handle=%s\n",
                    c.ble_name, c.prn, (int)c.high_mtu, c.retries, c.retry_cooldown,
                    c.wedge_cooldown, (int)c.min_rssi, (int)c.tx_power, c.scan_timeout,
-                   (int)c.scan_debug, c.autostart_delay, c.wifi_ssid, c.wifi_pass);
+                   (int)c.scan_debug, c.autostart_delay, c.wifi_ssid, c.wifi_pass,
+                   (int)c.umsh_enable, c.umsh_channel, c.umsh_handle);
   if (n < 0) return 0;
   return (size_t)n < len ? (size_t)n : (len ? len - 1 : 0);
 }

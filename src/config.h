@@ -50,6 +50,15 @@ struct Config {
   // <8-char password = open network.
   char     wifi_ssid[33];
   char     wifi_pass[65];
+
+  // UMSH mesh reporting: send milestone log lines as text to a channel
+  // through a UMSH radio on a spare UART. Read at boot only.
+  bool     umsh_enable;
+  // 32-hex-digit channel identifier (`umshctl dev-group list`). The radio
+  // must already hold the channel's key.
+  char     umsh_channel[33];
+  // Sender handle shown on the channel.
+  char     umsh_handle[17];
 };
 
 void apply_defaults(Config* c);

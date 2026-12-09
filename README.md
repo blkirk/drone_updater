@@ -122,6 +122,14 @@ Plain `key=value` text. Start from [`config.txt`](config.txt) and save it from t
 | `wifi_ssid` | *(empty)* | WiFi network name. Empty = `DroneDFU-XXXX`. Applies after reboot |
 | `wifi_pass` | `dronedfu` | WiFi password. Fewer than 8 characters = open network. Applies after reboot |
 
+**UMSH mesh reporting** (see [UMSH mesh reporting](#umsh-mesh-reporting); all apply after reboot)
+
+| Key | Default | What it does |
+|---|---|---|
+| `umsh_enable` | 0 | 1 = send milestones as text to a UMSH channel through a radio on the UART |
+| `umsh_channel` | `4d01f45605e8124de7f8abc04e177c1c` (#repeaters) | 32-digit channel identifier from `umshctl dev-group list` |
+| `umsh_handle` | `drone` | Sender name shown on the channel |
+
 ---
 
 ## Web page & curl
@@ -173,6 +181,27 @@ With no USB host attached (on battery), serial output is simply discarded and ne
 
 ---
 
+## UMSH mesh reporting
+
+With `umsh_enable=1`, the ESP32 sends its milestones as channel text through a [UMSH](https://github.com/darconeous/umsh) radio. You can follow a flash live from the mesh. The milestones are: boot, OTA DFU START, target found or scan timeout, each attempt and failure, buttonless trigger, progress at 25/50/75%, stream STOP (B/s), and OTA DFU STOP. That's about 10–15 short messages per flash, sent at least 2 s apart. The full log still goes only to serial and the log file.
+
+**Wiring** (3.3 V on both sides, ground between):
+
+| Radio (XIAO kit) | ESP32-C3 Super Mini | ESP32-S3 Super Mini |
+|---|---|---|
+| D6 (TX) | GPIO20 (RX) | GPIO1 (RX) |
+| D7 (RX) | GPIO21 (TX) | GPIO2 (TX) |
+
+Change the pins with `UMSH_RX_PIN` / `UMSH_TX_PIN`, and the rate with `UMSH_BAUD` (default 115200), in `platformio.ini`. The rate must match the radio's `UMSH_ULCP_UART_BAUD`.
+
+**Preparing the radio** (once, with `umshctl` over USB):
+- The radio must already be on the channel. `umshctl dev-group list` must show `umsh_channel`. If it doesn't, add it with `umshctl dev-group add KEY`.
+- A XIAO nRF52840 radio needs firmware built with `ulcp-uart`. A XIAO ESP32S3 radio serves the UART by default.
+
+The ESP32 only sends. It claims no payload types, so texts to the radio still reach its other links. If the radio is missing or stops answering, messages are dropped and counted, and the update is never held up.
+
+---
+
 ## For developers
 
 ### Build & flash
@@ -198,6 +227,8 @@ src/
   firmware_zip.*    manifest.json → application .bin/.dat (host-testable)
   config.*          key=value parser (host-testable)
   logger.*          Serial + log file
+  mesh_log.*        UMSH radio task: milestones -> channel text
+lib/Umsh/           vendored UMSH Arduino library (see VENDORED.md)
   led.*, status.*   LED task, shared run status
 test/test_native/   unit tests against a real adafruit-nrfutil zip (test/fixtures/)
 ```

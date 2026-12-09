@@ -124,6 +124,32 @@ static void test_config_roundtrip() {
   TEST_ASSERT_EQUAL_MEMORY(&a, &b, sizeof(a));
 }
 
+static void test_config_umsh() {
+  config::Config c;
+  config::apply_defaults(&c);
+  TEST_ASSERT_FALSE(c.umsh_enable);
+  TEST_ASSERT_EQUAL_STRING("4d01f45605e8124de7f8abc04e177c1c", c.umsh_channel);
+  TEST_ASSERT_EQUAL_STRING("drone", c.umsh_handle);
+  int n = config::parse(&c,
+                        "umsh_enable=1\n"
+                        "umsh_channel=4d01f45605e8124de7f8abc04e17\n"     // too short
+                        "umsh_channel=zz01f45605e8124de7f8abc04e177c1c\n" // not hex
+                        "umsh_handle=uav7\n");
+  TEST_ASSERT_EQUAL(2, n);
+  TEST_ASSERT_TRUE(c.umsh_enable);
+  TEST_ASSERT_EQUAL_STRING("4d01f45605e8124de7f8abc04e177c1c", c.umsh_channel);
+  TEST_ASSERT_EQUAL_STRING("uav7", c.umsh_handle);
+  TEST_ASSERT_TRUE(config::apply_kv(&c, "umsh_channel", "00112233445566778899AABBCCDDEEFF"));
+  TEST_ASSERT_EQUAL_STRING("00112233445566778899AABBCCDDEEFF", c.umsh_channel);
+
+  config::Config b;
+  char buf[512];
+  config::serialize(c, buf, sizeof(buf));
+  config::apply_defaults(&b);
+  config::parse(&b, buf);
+  TEST_ASSERT_EQUAL_MEMORY(&c, &b, sizeof(c));
+}
+
 int main(int, char**) {
   UNITY_BEGIN();
   RUN_TEST(test_zip_lists_entries);
@@ -135,5 +161,6 @@ int main(int, char**) {
   RUN_TEST(test_config_defaults);
   RUN_TEST(test_config_parse);
   RUN_TEST(test_config_roundtrip);
+  RUN_TEST(test_config_umsh);
   return UNITY_END();
 }

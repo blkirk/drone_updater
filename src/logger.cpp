@@ -4,6 +4,7 @@
 #include <LittleFS.h>
 #include <stdarg.h>
 
+#include "mesh_log.h"
 #include "storage.h"
 
 namespace logger {
@@ -19,14 +20,8 @@ void begin() {
   s_file_ok = storage::mounted();
 }
 
-void log(const char* fmt, ...) {
-  char body[192];
-  va_list ap;
-  va_start(ap, fmt);
-  int n = vsnprintf(body, sizeof(body), fmt, ap);
-  va_end(ap);
-  if (n < 0) return;
-
+namespace {
+void write_line(const char* body) {
   uint32_t s = millis() / 1000;
   char line[224];
   int total = snprintf(line, sizeof(line), "[%02lu:%02lu:%02lu] %s\n",
@@ -50,6 +45,28 @@ void log(const char* fmt, ...) {
     }
   }
   if (s_mutex) xSemaphoreGive(s_mutex);
+}
+}  // namespace
+
+void log(const char* fmt, ...) {
+  char body[192];
+  va_list ap;
+  va_start(ap, fmt);
+  int n = vsnprintf(body, sizeof(body), fmt, ap);
+  va_end(ap);
+  if (n < 0) return;
+  write_line(body);
+}
+
+void notify(const char* fmt, ...) {
+  char body[192];
+  va_list ap;
+  va_start(ap, fmt);
+  int n = vsnprintf(body, sizeof(body), fmt, ap);
+  va_end(ap);
+  if (n < 0) return;
+  write_line(body);
+  mesh_log::send("%s", body);
 }
 
 void clear() {
