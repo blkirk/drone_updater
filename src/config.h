@@ -46,6 +46,10 @@ struct Config {
   // when a firmware zip is stored. 0 = never auto-start (web UI only).
   uint16_t autostart_delay;
 
+  // Keep the stored firmware zip after a successful update (to flash several
+  // targets in a row). false = delete it on success.
+  bool     keep_fw;
+
   // WiFi access point. Empty SSID = "DroneDFU-XXXX" from the MAC. Empty or
   // <8-char password = open network.
   char     wifi_ssid[33];

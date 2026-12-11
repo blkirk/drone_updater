@@ -126,10 +126,14 @@ bool run_dfu_sequence() {
     have_pending_mac = false;
 
     if (r == dfu_legacy::Result::kOk) {
-      logger::log("dfu: SUCCESS, deleting stored firmware");
       set_result("success: %s", storage::fw_name().c_str());
       bundle.close();
-      storage::delete_fw();
+      if (cfg.keep_fw) {
+        logger::log("dfu: SUCCESS, keeping stored firmware (keep_fw=1)");
+      } else {
+        logger::log("dfu: SUCCESS, deleting stored firmware");
+        storage::delete_fw();
+      }
       return true;
     }
 
@@ -156,12 +160,12 @@ bool run_dfu_sequence() {
 }
 
 void start_dfu(const char* why) {
-  logger::notify("==== OTA DFU START (trigger: %s) ====", why);
+  logger::notify("OTA DFU Start Search (trigger: %s)", why);
   uint32_t t0 = millis();
   web_ui::stop();  // free the shared 2.4 GHz radio for BLE
   bool ok = run_dfu_sequence();
   status::phase = ok ? status::Phase::kDoneOk : status::Phase::kDoneFail;
-  logger::notify("==== OTA DFU STOP: %s after %lu s (%s) ====", ok ? "SUCCESS" : "FAILED",
+  logger::notify("OTA DFU Complete: %s after %lu s (%s)", ok ? "SUCCESS" : "FAILED",
               (unsigned long)((millis() - t0) / 1000), status::last_result);
   web_ui::start();  // so the log can be read after landing
 }
@@ -206,9 +210,9 @@ void setup() {
   logger::log("boot: reset=%s fs=%s cfg=%s heap=%u", reset_reason(), fs_ok ? "ok" : "FAIL",
               cfg_file ? "config.txt" : "defaults", (unsigned)ESP.getFreeHeap());
   logger::log("cfg: ble_name='%s' prn=%u high_mtu=%d retries=%u min_rssi=%d tx_power=%d "
-              "scan_timeout=%u autostart_delay=%u", cfg.ble_name, cfg.prn, (int)cfg.high_mtu,
+              "scan_timeout=%u autostart_delay=%u keep_fw=%d", cfg.ble_name, cfg.prn, (int)cfg.high_mtu,
               cfg.retries, (int)cfg.min_rssi, (int)cfg.tx_power, cfg.scan_timeout,
-              cfg.autostart_delay);
+              cfg.autostart_delay, (int)cfg.keep_fw);
 
   ble_scanner::begin(cfg.tx_power);
   dfu_legacy::begin();
@@ -225,10 +229,12 @@ void setup() {
   size_t fw_size = 0;
   if (storage::fw_present(&fw_size)) {
     logger::log("boot: firmware stored: '%s' (%u B)", storage::fw_name().c_str(), (unsigned)fw_size);
-    mesh_log::send("boot: %s, reset=%s, fw '%s'", board, reset_reason(), storage::fw_name().c_str());
+    //Disabled this message. Not neccessary.
+    //mesh_log::send("boot: %s, reset=%s, fw '%s'", board, reset_reason(), storage::fw_name().c_str());
   } else {
     logger::log("boot: no firmware stored");
-    mesh_log::send("boot: %s, reset=%s, no fw", board, reset_reason());
+    //Disabled this message. Not neccessary.
+    //mesh_log::send("boot: %s, reset=%s, no fw", board, reset_reason());
   }
   arm_countdown();
 }

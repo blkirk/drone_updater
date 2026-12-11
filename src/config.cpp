@@ -23,6 +23,7 @@ void apply_defaults(Config* c) {
   c->scan_timeout    = 0;
   c->scan_debug      = false;
   c->autostart_delay = 240;
+  c->keep_fw         = false;
   c->wifi_ssid[0]    = '\0';
   snprintf(c->wifi_pass, sizeof(c->wifi_pass), "%s", "dronedfu");
   c->umsh_enable     = false;
@@ -80,6 +81,8 @@ bool apply_kv(Config* c, const char* key, const char* val) {
     snprintf(c->umsh_handle, sizeof(c->umsh_handle), "%s", val);
   } else if (!strcmp(key, "high_mtu")) {
     c->high_mtu = parse_bool(val);
+  } else if (!strcmp(key, "keep_fw")) {
+    c->keep_fw = parse_bool(val);
   } else if (!strcmp(key, "scan_debug")) {
     c->scan_debug = parse_bool(val);
   } else if (!strcmp(key, "prn")) {
@@ -152,6 +155,7 @@ size_t serialize(const Config& c, char* out, size_t len) {
                    "scan_timeout=%u\n"
                    "scan_debug=%d\n"
                    "autostart_delay=%u\n"
+                   "keep_fw=%d\n"
                    "wifi_ssid=%s\n"
                    "wifi_pass=%s\n"
                    "umsh_enable=%d\n"
@@ -159,7 +163,7 @@ size_t serialize(const Config& c, char* out, size_t len) {
                    "umsh_handle=%s\n",
                    c.ble_name, c.prn, (int)c.high_mtu, c.retries, c.retry_cooldown,
                    c.wedge_cooldown, (int)c.min_rssi, (int)c.tx_power, c.scan_timeout,
-                   (int)c.scan_debug, c.autostart_delay, c.wifi_ssid, c.wifi_pass,
+                   (int)c.scan_debug, c.autostart_delay, (int)c.keep_fw, c.wifi_ssid, c.wifi_pass,
                    (int)c.umsh_enable, c.umsh_channel, c.umsh_handle);
   if (n < 0) return 0;
   return (size_t)n < len ? (size_t)n : (len ? len - 1 : 0);

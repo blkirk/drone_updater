@@ -51,7 +51,7 @@ adafruit-nrfutil --verbose dfu serial --package xiao_nrf52840_ble_bootloader-0.9
 | 🔵 blue, fast blink (2.5× per second) | fast blink (2.5× per second) | Scanning for the XIAO (WiFi is off) | Get closer to the target |
 | 🩵 cyan, solid | solid on | Connected and talking to the XIAO, **or** waiting between attempts | Hold position |
 | 🟢 green blink, speeding up | blink, speeding up | Sending firmware: slow at 0%, nearly steady near 100% | Hold position. Don't fly away |
-| 🟢 green, solid | solid on | **Success**: XIAO updated, stored zip deleted | Land |
+| 🟢 green, solid | solid on | **Success**: XIAO updated, stored zip deleted (kept if `keep_fw=1`) | Land |
 | 🔴 red, solid | three quick flashes, then a pause | **Failed** after all retries | Land, read the log ([Troubleshooting](#troubleshooting)) |
 
 On the C3, "solid on" means *connected* while flashing is in progress and *success* once it's over. If you're not sure which, check http://192.168.4.1/status or the log.
@@ -109,6 +109,7 @@ Plain `key=value` text. Start from [`config.txt`](config.txt) and save it from t
 | `tx_power` | 9 | ESP32 Bluetooth transmit power, dBm (-24..+20) | Use 20 for maximum range, especially on the C3 |
 | `scan_timeout` | 0 | Seconds to look for the XIAO before giving up. 0 = forever | Set it if you'd rather fail (red LED) than search indefinitely |
 | `retries` | 3 | Flash attempts before giving up | Raise it for flaky links |
+| `keep_fw` | 0 | 1 = keep the stored `.zip` after a successful update. 0 = delete it | Set to 1 to flash several drones in a row without re-uploading. With 1, the countdown starts again on every power-up while the zip is stored; set `autostart_delay=0` when you're done |
 
 **Advanced**
 

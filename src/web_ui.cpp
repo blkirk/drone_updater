@@ -75,7 +75,13 @@ status();loadCfg();loadLog();setInterval(status,1000);
 </script></body></html>
 )HTML";
 
-void send_text(int code, const String& s) { s_server.send(code, "text/plain", s); }
+void send_text(int code, const String& s) {
+  if (s.length() == 0 || s.endsWith("\n")) {
+    s_server.send(code, "text/plain", s);
+  } else {
+    s_server.send(code, "text/plain", s + "\n");
+  }
+}
 
 void handle_status() {
   JsonDocument d;

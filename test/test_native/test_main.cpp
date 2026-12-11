@@ -83,6 +83,7 @@ static void test_config_defaults() {
   config::apply_defaults(&c);
   TEST_ASSERT_EQUAL(8, c.prn);
   TEST_ASSERT_EQUAL(240, c.autostart_delay);
+  TEST_ASSERT_FALSE(c.keep_fw);
   TEST_ASSERT_EQUAL_STRING("dronedfu", c.wifi_pass);
 }
 
@@ -116,11 +117,12 @@ static void test_config_parse() {
 static void test_config_roundtrip() {
   config::Config a, b;
   config::apply_defaults(&a);
-  config::parse(&a, "ble_name=Foo\nprn=3\nmin_rssi=-55\nscan_debug=1\n");
+  config::parse(&a, "ble_name=Foo\nprn=3\nmin_rssi=-55\nscan_debug=1\nkeep_fw=1\n");
   char buf[512];
   config::serialize(a, buf, sizeof(buf));
   config::apply_defaults(&b);
   config::parse(&b, buf);
+  TEST_ASSERT_TRUE(b.keep_fw);
   TEST_ASSERT_EQUAL_MEMORY(&a, &b, sizeof(a));
 }
 

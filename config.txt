@@ -27,6 +27,11 @@ scan_timeout=0
 # Flash attempts before giving up (searching doesn't count).
 retries=3
 
+# 1 = keep the stored .zip after a successful update, to flash several drones
+# in a row. The countdown then re-arms on every power-up while it's stored.
+# 0 = delete it on success.
+keep_fw=0
+
 # ===== Advanced =====
 
 # XIAO confirms receipt every N packets. Lower = gentler/slower,
